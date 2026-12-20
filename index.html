@@ -92,6 +92,21 @@ progress{width:100%;height:14px}
   <button class="b sec" id="lg-close">Fechar</button>
 </div></div>
 
+<div class="sheet" id="s-acc"><div class="box">
+  <h2>A sua conta</h2>
+  <p class="muted" id="acc-email"></p>
+  <div id="adm" hidden>
+    <h2 style="margin-top:14px">Pessoas autorizadas</h2>
+    <p class="muted">Podem acrescentar, apagar e escrever notas. Qualquer pessoa com o link pode ver o mapa.</p>
+    <ul class="notes" id="ed-list"></ul>
+    <label>Novo email<input class="t" id="ed-new" type="email" placeholder="nome@exemplo.pt" autocomplete="off"></label>
+    <p id="ed-msg" class="muted"></p>
+    <button class="b pri" id="ed-add">Autorizar</button>
+  </div>
+  <button class="b sec" id="acc-out">Sair da conta</button>
+  <button class="b sec" id="acc-close">Fechar</button>
+</div></div>
+
 <div class="sheet" id="s-pw"><div class="box">
   <h2>Nova palavra-passe</h2>
   <label>Palavra-passe nova<input class="t" id="np" type="password" autocomplete="new-password"></label>
@@ -296,7 +311,31 @@ setInterval(sync,60000);
 /* login */
 function who(){$('who').textContent=sess?((sess.email||'').split('@')[0].slice(0,10)||'Sessão')+' ✓':'Entrar'}
 function openLogin(msg){if(!$('em').value)$('em').value=ld('email','');$('lg-msg').textContent=msg||'';$('s-login').style.display='flex'}
-$('who').onclick=()=>{if(sess){if($('who').dataset.ok){sess=null;sv('sessao',null);who();$('who').dataset.ok=''}else{$('who').dataset.ok=1;$('who').textContent='Sair?';setTimeout(()=>{$('who').dataset.ok='';who()},3000)}}else openLogin()};
+const ADMIN='pmmello@josedemello.pt';
+$('who').onclick=()=>{if(!sess){openLogin();return}
+  $('acc-email').textContent='Entrou como '+(sess.email||'');
+  const adm=(sess.email||'').toLowerCase()===ADMIN;$('adm').hidden=!adm;$('ed-msg').textContent='';
+  $('s-acc').style.display='flex';if(adm)loadEd()};
+$('acc-close').onclick=()=>{$('s-acc').style.display='none'};
+$('acc-out').onclick=()=>{const b=$('acc-out');if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Carregue outra vez para sair';return}
+  b.dataset.ok='';b.textContent='Sair da conta';sess=null;sv('sessao',null);who();$('s-acc').style.display='none'};
+async function edApi(method,q,body){const tk=await token();if(!tk)throw new Error('Sessão expirada. Entre outra vez.');
+  const r=await fetch(SB+'/rest/v1/editores'+q,{method,headers:{apikey:KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json',Prefer:'return=minimal'},body:body?JSON.stringify(body):undefined});
+  if(!r.ok){const t=await r.text();throw new Error(/duplicate/.test(t)?'Esse email já está autorizado.':'Erro '+r.status)}return r}
+async function loadEd(){
+  if(!navigator.onLine){$('ed-list').innerHTML='<li class="muted">Precisa de rede para ver e mudar a lista.</li>';return}
+  $('ed-list').innerHTML='<li class="muted">A carregar…</li>';
+  try{const r=await edApi('GET','?select=email&order=email');const l=await r.json();
+    $('ed-list').innerHTML=l.map(x=>`<li style="display:flex;align-items:center;gap:8px"><span style="flex:1;overflow-wrap:anywhere">${esc(x.email)}</span>${x.email===ADMIN?'<small>administrador</small>':`<button class="b dan" style="margin:0;padding:8px 10px" data-rm="${esc(x.email)}">Remover</button>`}</li>`).join('')}
+  catch(e){$('ed-list').innerHTML=`<li class="muted">${esc(e.message)}</li>`}
+}
+$('ed-list').onclick=async e=>{const b=e.target.closest('[data-rm]');if(!b)return;
+  if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmar';return}
+  try{await edApi('DELETE','?email=eq.'+encodeURIComponent(b.dataset.rm));$('ed-msg').textContent=b.dataset.rm+' deixou de poder fazer alterações.';loadEd()}catch(err){$('ed-msg').textContent=err.message}};
+$('ed-add').onclick=async()=>{const v=$('ed-new').value.trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){$('ed-msg').textContent='Escreva um email válido.';return}
+  if(!navigator.onLine){$('ed-msg').textContent='Precisa de rede para autorizar.';return}
+  try{await edApi('POST','',{email:v});$('ed-new').value='';$('ed-msg').textContent=v+' já pode criar acesso na app e fazer alterações.';loadEd()}catch(err){$('ed-msg').textContent=err.message}};
 $('lg-close').onclick=()=>{$('s-login').style.display='none'};
 async function auth(path,msgOk){
   const email=$('em').value.trim(),password=$('pw').value;
