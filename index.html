@@ -83,7 +83,7 @@ progress{width:100%;height:14px}
 <div class="sheet" id="s-login"><div class="box">
   <h2>Entrar</h2>
   <p class="muted">Só é preciso para acrescentar, apagar ou escrever notas. Depois de entrar uma vez, a app fica com a sessão aberta e funciona sem rede.</p>
-  <label>Email<input class="t" id="em" type="email" autocomplete="username" value="pmmello@josedemello.pt"></label>
+  <label>Email<input class="t" id="em" type="email" autocomplete="username"></label>
   <label>Palavra-passe<input class="t" id="pw" type="password" autocomplete="current-password"></label>
   <p id="lg-msg" class="muted"></p>
   <button class="b pri" id="lg-go">Entrar</button>
@@ -183,16 +183,16 @@ function openTree(id){
   const can=!!sess;
   $('tree-box').innerHTML=`<h2>${isMed(t)?'Medronheiro':esc(t.nome||'Ponto')} · ${esc(t.herdade)}${t.objectid?' #'+esc(t.objectid):''}</h2>
   <div class="muted">Marcado: ${esc(fmt(t.data))}${t.campo?' · '+esc(t.campo):''}${t.obs?' · '+esc(t.obs):''}${me?' · a '+dist(me,[t.lat,t.lon])+' de si':''}${t.apagado?' · <b>APAGADA</b>':''}</div>
-  <ul class="notes">${ns.map(n=>`<li>${esc(n.texto)}<br><small>${esc(fmt(n.criado))} ${esc(String(n.criado).slice(11,16))}</small></li>`).join('')||'<li class="muted">Sem notas.</li>'}</ul>
+  <ul class="notes">${ns.map(n=>`<li>${esc(n.texto)}<br><small>${esc(fmt(n.criado))} ${esc(String(n.criado).slice(11,16))}${n.autor?' · '+esc(n.autor.split('@')[0]):''}</small></li>`).join('')||'<li class="muted">Sem notas.</li>'}</ul>
   ${can?`<textarea class="t" id="nt" placeholder="Nova nota (ex.: seca, regada, com fruto…)"></textarea>
   <button class="b pri" id="nt-go">Guardar nota</button>
-  ${t.apagado?`<button class="b sec" id="undel">Recuperar ${isMed(t)?'árvore':'ponto'}</button>`:`<button class="b dan" id="del">Apagar ${isMed(t)?'árvore':'ponto'}</button>`}`:'<p class="muted">Entre para escrever notas ou apagar.</p>'}
+  ${t.apagado?`<button class="b sec" id="undel">Recuperar ${isMed(t)?'árvore':'ponto'}</button>`:`<button class="b dan" id="del">Apagar ${isMed(t)?'árvore':'ponto'}</button>`}`:'<p class="muted">Entre para escrever notas ou apagar (só para pessoas autorizadas).</p>'}
   <button class="b sec" id="t-close">Fechar</button>`;
   $('s-tree').style.display='flex';
   $('t-close').onclick=()=>{$('s-tree').style.display='none';openId=null};
   if(!can)return;
   $('nt-go').onclick=()=>{const v=$('nt').value.trim();if(!v)return;
-    const n={id:uuid(),arvore_id:id,texto:v,apagado:false,criado:new Date().toISOString()};
+    const n={id:uuid(),arvore_id:id,texto:v,apagado:false,criado:new Date().toISOString(),autor:sess?.email||null};
     notes.push(n);enqueue('notas',n);draw(false);openTree(id)};
   const del=$('del');
   if(del)del.onclick=()=>{if(del.dataset.ok){setTree(id,{apagado:true});$('s-tree').style.display='none'}else{del.dataset.ok=1;del.textContent='Carregue outra vez para confirmar'}};
@@ -240,7 +240,7 @@ async function token(){
   if(!r.ok){if(r.status===400||r.status===401){sess=null;sv('sessao',null);who()}return null}
   setSess(await r.json());return sess.access_token;
 }
-function setSess(j){sess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+j.expires_in,email:j.user?.email||sess?.email};sv('sessao',sess);who()}
+function setSess(j){if(j.user?.email)sv('email',j.user.email);sess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+j.expires_in,email:j.user?.email||sess?.email};sv('sessao',sess);who()}
 let syncing=false;
 async function sync(){
   if(syncing||!navigator.onLine)return;syncing=true;
@@ -248,7 +248,9 @@ async function sync(){
     if(queue.length){const tk=await token();
       if(tk){while(queue.length){const q=queue[0];
         const r=await fetch(`${SB}/rest/v1/${q.tab}?on_conflict=id`,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(q.row)});
-        if(!r.ok){console.warn('sync',r.status,await r.text());break}
+        if(!r.ok){const tx=await r.text();console.warn('sync',r.status,tx);
+          if(r.status===403||/42501|row-level security/.test(tx)){queue=queue.filter(x=>x!==q);saveAll();await pull();$('info').innerHTML='<b style="color:#8a2a1c">Esta conta não tem autorização para fazer alterações.</b>';syncing=false;return}
+          break}
         queue.shift();saveAll();info()}}}
     await pull();
   }catch(e){console.warn(e)}finally{syncing=false}
@@ -292,8 +294,8 @@ $('fa').onchange=()=>draw(false);$('fe').onchange=()=>draw(false);
 setInterval(sync,60000);
 
 /* login */
-function who(){$('who').textContent=sess?'Pedro ✓':'Entrar'}
-function openLogin(msg){$('lg-msg').textContent=msg||'';$('s-login').style.display='flex'}
+function who(){$('who').textContent=sess?((sess.email||'').split('@')[0].slice(0,10)||'Sessão')+' ✓':'Entrar'}
+function openLogin(msg){if(!$('em').value)$('em').value=ld('email','');$('lg-msg').textContent=msg||'';$('s-login').style.display='flex'}
 $('who').onclick=()=>{if(sess){if($('who').dataset.ok){sess=null;sv('sessao',null);who();$('who').dataset.ok=''}else{$('who').dataset.ok=1;$('who').textContent='Sair?';setTimeout(()=>{$('who').dataset.ok='';who()},3000)}}else openLogin()};
 $('lg-close').onclick=()=>{$('s-login').style.display='none'};
 async function auth(path,msgOk){
