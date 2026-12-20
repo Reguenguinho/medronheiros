@@ -71,7 +71,15 @@ progress{width:100%;height:14px}
   <p id="lg-msg" class="muted"></p>
   <button class="b pri" id="lg-go">Entrar</button>
   <button class="b sec" id="lg-new">Criar acesso (1.ª vez)</button>
+  <button class="b sec" id="lg-forgot">Esqueci a palavra-passe</button>
   <button class="b sec" id="lg-close">Fechar</button>
+</div></div>
+
+<div class="sheet" id="s-pw"><div class="box">
+  <h2>Nova palavra-passe</h2>
+  <label>Palavra-passe nova<input class="t" id="np" type="password" autocomplete="new-password"></label>
+  <p id="np-msg" class="muted"></p>
+  <button class="b pri" id="np-go">Guardar e entrar</button>
 </div></div>
 
 <div class="sheet" id="s-dl"><div class="box">
@@ -208,8 +216,21 @@ async function pull(){
   if(openId&&trees[openId])openTree(openId);
 }
 
+/* links dos emails do Supabase (confirmação / nova palavra-passe) chegam com o token no endereço */
+let recovery=null;
+function fromLink(){
+  const h=new URLSearchParams(location.hash.slice(1));
+  if(h.get('error_description')){history.replaceState(null,'',location.pathname);setTimeout(()=>openLogin('O link do email já não é válido: '+h.get('error_description')),300);return}
+  if(!h.get('access_token'))return;
+  const j={access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_at:+h.get('expires_at')||0,expires_in:+h.get('expires_in')||3600};
+  history.replaceState(null,'',location.pathname);
+  if(h.get('type')==='recovery'){recovery=j;setTimeout(openNewPw,300)}else setSess(j);
+}
+function openNewPw(){$('s-pw').style.display='flex'}
+
 /* arranque: cache local, senão ficheiro original */
 async function boot(){
+  fromLink();
   try{$('fh').value=localStorage.getItem('fh')||''}catch(e){}
   if(trees){years();draw(true)}
   else{try{const d=await fetch('medronheiros.json').then(r=>r.json());const t={};d.forEach((r,i)=>{t['f'+i]={id:'f'+i,lon:r[0],lat:r[1],herdade:r[2],camada:r[3],objectid:r[4],data:r[5],campo:r[6],obs:r[7],apagado:false}});trees=t;years();draw(true);trees=null}catch(e){}}
@@ -237,6 +258,21 @@ async function auth(path,msgOk){
   }catch(e){$('lg-msg').textContent='Erro de rede.'}
 }
 $('lg-go').onclick=()=>auth('token?grant_type=password');
+$('lg-forgot').onclick=async()=>{
+  const email=$('em').value.trim();if(!email){$('lg-msg').textContent='Escreva o email.';return}
+  $('lg-msg').textContent='Um momento…';
+  try{const r=await fetch(SB+'/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email})});
+    $('lg-msg').textContent=r.ok?'Enviámos um email. Abra o link e escolha a nova palavra-passe.':'Não foi possível enviar ('+r.status+'). Tente daqui a uns minutos.'}catch(e){$('lg-msg').textContent='Erro de rede.'}
+};
+$('np-go').onclick=async()=>{
+  const p=$('np').value;if(p.length<6){$('np-msg').textContent='Pelo menos 6 caracteres.';return}
+  $('np-msg').textContent='Um momento…';
+  try{const r=await fetch(SB+'/auth/v1/user',{method:'PUT',headers:{apikey:KEY,Authorization:'Bearer '+recovery.access_token,'Content-Type':'application/json'},body:JSON.stringify({password:p})});
+    const j=await r.json();
+    if(!r.ok){$('np-msg').textContent=j.msg||j.message||'Não foi possível guardar.';return}
+    setSess({...recovery,user:j});recovery=null;$('np').value='';$('s-pw').style.display='none';sync();
+  }catch(e){$('np-msg').textContent='Erro de rede.'}
+};
 $('lg-new').onclick=()=>auth('signup','Enviámos um email de confirmação. Abra o link desse email e depois volte aqui e carregue em Entrar.');
 
 /* GPS */

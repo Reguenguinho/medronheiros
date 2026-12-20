@@ -1,4 +1,4 @@
-const APP='app-v2';
+const APP='app-v3';
 const FILES=['./','index.html','medronheiros.json','manifest.json','leaflet.js','leaflet.css','icon-192.png','icon-512.png'];
 
 self.addEventListener('install',e=>{
