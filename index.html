@@ -17,132 +17,268 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;font:15px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;color:var(--ink)}
 #map{position:fixed;inset:0;background:#20301f}
-.bar{position:fixed;left:0;right:0;top:0;z-index:1000;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:var(--g);color:#fff;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.bar h1{font-size:17px;margin:0 auto 0 0}@media(max-width:420px){.bar h1{display:none}.bar select{flex:1}}
-.bar select{font-size:16px;padding:6px 8px;border-radius:8px;border:0;background:#fff;color:var(--ink)}
-#net{position:fixed;z-index:1000;right:12px;bottom:calc(env(safe-area-inset-bottom) + 210px);color:#fff;font-size:12px;padding:3px 8px;border-radius:99px;background:#2f6b45}
-#net.off{background:#8a2a1c}
-.fab{position:fixed;right:12px;z-index:1000;width:52px;height:52px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 8px #0006;font-size:22px;display:grid;place-items:center}
-#gps{bottom:calc(env(safe-area-inset-bottom) + 90px)}
+.bar{position:fixed;left:0;right:0;top:0;z-index:1000;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:var(--g);color:#fff;display:flex;gap:6px;align-items:center}
+.bar select{font-size:16px;padding:6px 4px;border-radius:8px;border:0;background:#fff;color:var(--ink);flex:1;min-width:0}
+#who{font-size:13px;padding:7px 10px;border-radius:8px;border:0;background:#2f6b45;color:#fff;white-space:nowrap}
+.leaflet-top{top:calc(env(safe-area-inset-top) + 62px)}
+.fab{position:fixed;right:12px;z-index:1000;width:52px;height:52px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 8px #0006;font-size:22px;display:grid;place-items:center;color:var(--ink)}
+#gps{bottom:calc(env(safe-area-inset-bottom) + 70px)}
 #gps.on{background:#2a7fff;color:#fff}
-#dl{bottom:calc(env(safe-area-inset-bottom) + 150px)}
+#add{bottom:calc(env(safe-area-inset-bottom) + 130px);background:var(--r);color:#fff;font-size:30px}
+#dl{bottom:calc(env(safe-area-inset-bottom) + 190px)}
+#net{position:fixed;z-index:1000;right:10px;bottom:calc(env(safe-area-inset-bottom) + 250px);font-size:12px;padding:3px 8px;border-radius:99px;background:#2f6b45;color:#fff}
+#net.off{background:#8a2a1c}
 .info{position:fixed;left:10px;right:76px;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:1000;background:#fffffff0;border-radius:12px;padding:8px 12px;box-shadow:0 2px 8px #0005;font-size:14px}
 .info b{color:var(--g)}
-#sheet{position:fixed;inset:0;z-index:2000;background:#0008;display:none;align-items:flex-end;justify-content:center}
-#sheet .box{background:#fff;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px)}
-#sheet h2{margin:0 0 6px;font-size:18px}
-#sheet button{font-size:16px;padding:12px 14px;border-radius:10px;border:0;margin:6px 6px 0 0}
-.pri{background:var(--g);color:#fff}.sec{background:#e8ece9}
-.leaflet-top{top:calc(env(safe-area-inset-top) + 62px)}
+#mode{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 62px);z-index:1001;background:var(--y);border-radius:12px;padding:10px 12px;box-shadow:0 2px 8px #0005;display:none;gap:8px;align-items:center;flex-wrap:wrap}
+#mode span{flex:1 1 160px;font-weight:600}
+.sheet{position:fixed;inset:0;z-index:2000;background:#0008;display:none;align-items:flex-end;justify-content:center}
+.sheet .box{background:#fff;width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px)}
+.sheet h2{margin:0 0 6px;font-size:18px}
+button.b{font-size:16px;padding:11px 14px;border-radius:10px;border:0;margin:6px 6px 0 0}
+.pri{background:var(--g);color:#fff}.sec{background:#e8ece9;color:var(--ink)}.dan{background:#fbe3df;color:#8a2a1c}
+input.t,textarea.t{width:100%;font-size:16px;padding:10px;border:1px solid #c9d2cc;border-radius:10px;margin:4px 0 8px;font-family:inherit}
+textarea.t{min-height:70px}
 progress{width:100%;height:14px}
-.leaflet-popup-content{font-size:14px;margin:10px 12px}
+.notes{list-style:none;padding:0;margin:8px 0}
+.notes li{border-top:1px solid #e4e9e6;padding:6px 0;font-size:14px}
+.notes small{color:#5c6b62}
+.muted{color:#5c6b62;font-size:13px}
 </style>
 </head>
 <body>
 <div id="map"></div>
 <div class="bar">
-  <h1>Medronheiros</h1>
   <select id="fh" aria-label="Herdade"><option value="">Todas</option><option>Mata</option><option>Perditos</option></select>
   <select id="fa" aria-label="Ano"><option value="">Todos os anos</option></select>
+  <select id="fe" aria-label="Estado"><option value="">Ativas</option><option value="n">Com notas</option><option value="x">Apagadas</option></select>
+  <button id="who">Entrar</button>
 </div>
+<div id="mode"><span>Toque no mapa onde está a árvore</span><button class="b pri" id="here">Na minha posição</button><button class="b sec" id="cancel">Cancelar</button></div>
 <span id="net">online</span>
 <button class="fab" id="dl" title="Guardar mapa offline" aria-label="Guardar mapa offline">⤓</button>
+<button class="fab" id="add" title="Acrescentar árvore" aria-label="Acrescentar árvore">+</button>
 <button class="fab" id="gps" title="A minha posição" aria-label="A minha posição">◎</button>
 <div class="info" id="info">A carregar…</div>
 
-<div id="sheet"><div class="box">
+<div class="sheet" id="s-tree"><div class="box" id="tree-box"></div></div>
+
+<div class="sheet" id="s-login"><div class="box">
+  <h2>Entrar</h2>
+  <p class="muted">Só é preciso para acrescentar, apagar ou escrever notas. Depois de entrar uma vez, a app fica com a sessão aberta e funciona sem rede.</p>
+  <label>Email<input class="t" id="em" type="email" autocomplete="username" value="pmmello@josedemello.pt"></label>
+  <label>Palavra-passe<input class="t" id="pw" type="password" autocomplete="current-password"></label>
+  <p id="lg-msg" class="muted"></p>
+  <button class="b pri" id="lg-go">Entrar</button>
+  <button class="b sec" id="lg-new">Criar acesso (1.ª vez)</button>
+  <button class="b sec" id="lg-close">Fechar</button>
+</div></div>
+
+<div class="sheet" id="s-dl"><div class="box">
   <h2>Mapa offline</h2>
   <p id="sh-txt">Guarda as imagens de satélite da Mata e de Perditos neste aparelho, para usar no campo sem rede. Faça-o com Wi-Fi.</p>
   <progress id="pg" value="0" max="1" hidden></progress>
   <p id="pg-txt"></p>
-  <button class="pri" id="go">Guardar agora</button>
-  <button class="sec" id="close">Fechar</button>
+  <button class="b pri" id="go">Guardar agora</button>
+  <button class="b sec" id="dl-close">Fechar</button>
 </div></div>
 
 <script src="leaflet.js"></script>
 <script>
 {
+const SB='https://gknetktmkotvkjmyyuzx.supabase.co',KEY='sb_publishable_xkJkHt7K5_WiN7hlde0t1g_58FPyioc';
 const TILE='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'sem data';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+
+/* estado local */
+let trees=ld('arv',null),notes=ld('notas',[]),queue=ld('fila',[]),sess=ld('sessao',null);
+const saveAll=()=>{sv('arv',trees);sv('notas',notes);sv('fila',queue)};
+
+/* mapa */
 const map=L.map('map',{preferCanvas:true,zoomControl:false,maxZoom:20}).setView([38.3,-7.7],9);
 L.control.zoom({position:'topleft'}).addTo(map);
-const tl=L.tileLayer(TILE,{maxZoom:20,maxNativeZoom:18,attribution:'Imagens © Esri, Maxar'}).addTo(map);
+L.tileLayer(TILE,{maxZoom:20,maxNativeZoom:18,attribution:'Imagens © Esri, Maxar'}).addTo(map);
 map.attributionControl.setPrefix(false);
+const layer=L.layerGroup().addTo(map);
+const noteCount=id=>notes.filter(n=>n.arvore_id===id&&!n.apagado).length;
 
-let rows=[],layer=L.layerGroup().addTo(map);
-const $=i=>document.getElementById(i);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=d=>d?d.split('-').reverse().join('/'):'sem data';
-
+function filtered(){
+  const h=$('fh').value,a=$('fa').value,e=$('fe').value;
+  return Object.values(trees||{}).filter(t=>(!h||t.herdade===h)&&(!a||String(t.data||'').slice(0,4)===a)&&(e==='x'?t.apagado:!t.apagado)&&(e!=='n'||noteCount(t.id)));
+}
 function draw(fit){
-  const h=$('fh').value,a=$('fa').value;
   layer.clearLayers();
-  const sel=rows.filter(r=>(!h||r[2]===h)&&(!a||r[5].slice(0,4)===a));
-  for(const r of sel){
-    const c=r[5]?'#f2b705':'#ffffff';
-    L.circleMarker([r[1],r[0]],{radius:5,color:'#7a1d10',weight:1.5,fillColor:r[2]==='Mata'?'#e0402a':'#ff7a3d',fillOpacity:.95})
-     .bindPopup(`<b>Medronheiro ${esc(r[3])} #${esc(r[4])}</b><br>Marcado: ${esc(fmt(r[5]))}`+(r[6]?`<br>Campo: ${esc(r[6])}`:'')+(r[7]?`<br>Obs.: ${esc(r[7])}`:'')+`<br><span id="d${r[3]}${r[4]}"></span>`)
-     .on('popupopen',()=>{if(me){const s=document.getElementById('d'+r[3]+r[4]);if(s)s.textContent='A '+dist(me,[r[1],r[0]])+' de si';}})
-     .addTo(layer);
+  const sel=filtered();
+  for(const t of sel){
+    const n=noteCount(t.id);
+    L.circleMarker([t.lat,t.lon],{radius:n?6:5,color:n?'#f2b705':'#7a1d10',weight:n?3:1.5,fillColor:t.apagado?'#888':(t.herdade==='Mata'?'#e0402a':'#ff7a3d'),fillOpacity:.95})
+      .on('click',()=>openTree(t.id)).addTo(layer);
   }
-  info(sel.length);
-  if(fit&&sel.length)map.fitBounds(L.latLngBounds(sel.map(r=>[r[1],r[0]])),{padding:[30,30]});
+  info();
+  if(fit&&sel.length)map.fitBounds(L.latLngBounds(sel.map(t=>[t.lat,t.lon])),{padding:[30,30]});
 }
-function info(n){
-  const h=$('fh').value||'Mata e Perditos';
-  $('info').innerHTML=`<b>${n.toLocaleString('pt-PT')}</b> medronheiros · ${esc(h)}`+(me?` · GPS ±${Math.round(acc)} m`:'');
+function years(){
+  const ys=[...new Set(Object.values(trees||{}).map(t=>String(t.data||'').slice(0,4)).filter(Boolean))].sort();
+  const cur=$('fa').value;
+  $('fa').innerHTML='<option value="">Todos os anos</option>'+ys.map(y=>`<option>${y}</option>`).join('');
+  $('fa').value=cur;
 }
-function dist(a,b){const m=map.distance(a,b);return m<1000?Math.round(m)+' m':(m/1000).toFixed(2)+' km'}
+function info(){
+  const n=filtered().length,h=$('fh').value||'Mata e Perditos';
+  $('info').innerHTML=`<b>${n.toLocaleString('pt-PT')}</b> medronheiros · ${esc(h)}`+(queue.length?` · <b style="color:#8a2a1c">${queue.length} por enviar</b>`:'')+(me?` · GPS ±${Math.round(acc)} m`:'');
+}
+const dist=(a,b)=>{const m=map.distance(a,b);return m<1000?Math.round(m)+' m':(m/1000).toFixed(2)+' km'};
 
-fetch('medronheiros.json').then(r=>r.json()).then(d=>{
-  rows=d;
-  const yrs=[...new Set(d.map(r=>r[5].slice(0,4)).filter(Boolean))].sort();
-  $('fa').insertAdjacentHTML('beforeend',yrs.map(y=>`<option>${y}</option>`).join(''));
+/* ficha da árvore */
+let openId=null;
+function openTree(id){
+  openId=id;const t=trees[id];if(!t)return;
+  const ns=notes.filter(n=>n.arvore_id===id&&!n.apagado).sort((a,b)=>b.criado.localeCompare(a.criado));
+  const can=!!sess;
+  $('tree-box').innerHTML=`<h2>Medronheiro · ${esc(t.herdade)}${t.objectid?' #'+esc(t.objectid):''}</h2>
+  <div class="muted">Marcado: ${esc(fmt(t.data))}${t.campo?' · '+esc(t.campo):''}${t.obs?' · '+esc(t.obs):''}${me?' · a '+dist(me,[t.lat,t.lon])+' de si':''}${t.apagado?' · <b>APAGADA</b>':''}</div>
+  <ul class="notes">${ns.map(n=>`<li>${esc(n.texto)}<br><small>${esc(fmt(n.criado))} ${esc(String(n.criado).slice(11,16))}</small></li>`).join('')||'<li class="muted">Sem notas.</li>'}</ul>
+  ${can?`<textarea class="t" id="nt" placeholder="Nova nota (ex.: seca, regada, com fruto…)"></textarea>
+  <button class="b pri" id="nt-go">Guardar nota</button>
+  ${t.apagado?'<button class="b sec" id="undel">Recuperar árvore</button>':'<button class="b dan" id="del">Apagar árvore</button>'}`:'<p class="muted">Entre para escrever notas ou apagar.</p>'}
+  <button class="b sec" id="t-close">Fechar</button>`;
+  $('s-tree').style.display='flex';
+  $('t-close').onclick=()=>{$('s-tree').style.display='none';openId=null};
+  if(!can)return;
+  $('nt-go').onclick=()=>{const v=$('nt').value.trim();if(!v)return;
+    const n={id:uuid(),arvore_id:id,texto:v,apagado:false,criado:new Date().toISOString()};
+    notes.push(n);enqueue('notas',n);draw(false);openTree(id)};
+  const del=$('del');
+  if(del)del.onclick=()=>{if(del.dataset.ok){setTree(id,{apagado:true});$('s-tree').style.display='none'}else{del.dataset.ok=1;del.textContent='Carregue outra vez para apagar'}};
+  const un=$('undel');if(un)un.onclick=()=>{setTree(id,{apagado:false});openTree(id)};
+}
+function setTree(id,ch){Object.assign(trees[id],ch,{atualizado:new Date().toISOString()});enqueue('arvores',trees[id]);draw(false)}
+
+/* acrescentar */
+let adding=false;
+$('add').onclick=()=>{if(!sess){openLogin('Entre primeiro para acrescentar árvores.');return}adding=true;$('mode').style.display='flex'};
+$('cancel').onclick=()=>{adding=false;$('mode').style.display='none'};
+$('here').onclick=()=>{if(!me){startGps();$('mode').querySelector('span').textContent='À espera do GPS… tente outra vez dentro de segundos';return}newTree(me[0],me[1])};
+map.on('click',e=>{if(adding)newTree(e.latlng.lat,e.latlng.lng)});
+function newTree(lat,lon){
+  adding=false;$('mode').style.display='none';$('mode').querySelector('span').textContent='Toque no mapa onde está a árvore';
+  const t={id:uuid(),lon:+lon.toFixed(7),lat:+lat.toFixed(7),herdade:lat>38.3?'Mata':'Perditos',camada:'App',objectid:null,data:today(),campo:null,obs:null,apagado:false,criado:new Date().toISOString(),atualizado:new Date().toISOString()};
+  trees[t.id]=t;enqueue('arvores',t);years();draw(false);openTree(t.id);
+}
+
+/* fila e sincronização */
+function enqueue(tab,row){queue=queue.filter(q=>!(q.tab===tab&&q.row.id===row.id));queue.push({tab,row:{...row}});saveAll();info();sync()}
+async function token(){
+  if(!sess)return null;
+  if(Date.now()/1000<sess.expires_at-60)return sess.access_token;
+  const r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:sess.refresh_token})});
+  if(!r.ok){if(r.status===400||r.status===401){sess=null;sv('sessao',null);who()}return null}
+  setSess(await r.json());return sess.access_token;
+}
+function setSess(j){sess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+j.expires_in,email:j.user?.email||sess?.email};sv('sessao',sess);who()}
+let syncing=false;
+async function sync(){
+  if(syncing||!navigator.onLine)return;syncing=true;
+  try{
+    if(queue.length){const tk=await token();
+      if(tk){while(queue.length){const q=queue[0];
+        const r=await fetch(`${SB}/rest/v1/${q.tab}?on_conflict=id`,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(q.row)});
+        if(!r.ok){console.warn('sync',r.status,await r.text());break}
+        queue.shift();saveAll();info()}}}
+    await pull();
+  }catch(e){console.warn(e)}finally{syncing=false}
+}
+async function getAll(tab){
+  let out=[],from=0;
+  for(;;){const r=await fetch(`${SB}/rest/v1/${tab}?select=*&order=id`,{headers:{apikey:KEY,Range:`${from}-${from+999}`}});
+    if(!r.ok)throw new Error(tab+' '+r.status);const j=await r.json();out=out.concat(j);if(j.length<1000)return out;from+=1000}
+}
+async function pull(){
+  const [a,n]=await Promise.all([getAll('arvores'),getAll('notas')]);
+  const t={};for(const x of a)t[x.id]=x;
+  const nm=new Map(n.map(x=>[x.id,x]));
+  for(const q of queue){if(q.tab==='arvores')t[q.row.id]=q.row;else nm.set(q.row.id,q.row)}
+  const first=!trees;trees=t;notes=[...nm.values()];saveAll();years();draw(first);
+  if(openId&&trees[openId])openTree(openId);
+}
+
+/* arranque: cache local, senão ficheiro original */
+async function boot(){
   try{$('fh').value=localStorage.getItem('fh')||''}catch(e){}
-  draw(true);
-});
+  if(trees){years();draw(true)}
+  else{try{const d=await fetch('medronheiros.json').then(r=>r.json());const t={};d.forEach((r,i)=>{t['f'+i]={id:'f'+i,lon:r[0],lat:r[1],herdade:r[2],camada:r[3],objectid:r[4],data:r[5],campo:r[6],obs:r[7],apagado:false}});trees=t;years();draw(true);trees=null}catch(e){}}
+  who();sync();
+}
 $('fh').onchange=()=>{try{localStorage.setItem('fh',$('fh').value)}catch(e){};draw(true)};
-$('fa').onchange=()=>draw(false);
+$('fa').onchange=()=>draw(false);$('fe').onchange=()=>draw(false);
+setInterval(sync,60000);
+
+/* login */
+function who(){$('who').textContent=sess?'Pedro ✓':'Entrar'}
+function openLogin(msg){$('lg-msg').textContent=msg||'';$('s-login').style.display='flex'}
+$('who').onclick=()=>{if(sess){if($('who').dataset.ok){sess=null;sv('sessao',null);who();$('who').dataset.ok=''}else{$('who').dataset.ok=1;$('who').textContent='Sair?';setTimeout(()=>{$('who').dataset.ok='';who()},3000)}}else openLogin()};
+$('lg-close').onclick=()=>{$('s-login').style.display='none'};
+async function auth(path,msgOk){
+  const email=$('em').value.trim(),password=$('pw').value;
+  if(!email||password.length<6){$('lg-msg').textContent='Escreva o email e uma palavra-passe com pelo menos 6 caracteres.';return}
+  if(!navigator.onLine){$('lg-msg').textContent='Precisa de rede para entrar a primeira vez.';return}
+  $('lg-msg').textContent='Um momento…';
+  try{const r=await fetch(SB+'/auth/v1/'+path,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+    const j=await r.json();
+    if(!r.ok){$('lg-msg').textContent=j.msg||j.error_description||j.message||'Não foi possível entrar.';return}
+    if(j.access_token){setSess(j);$('pw').value='';$('s-login').style.display='none';sync()}
+    else $('lg-msg').textContent=msgOk;
+  }catch(e){$('lg-msg').textContent='Erro de rede.'}
+}
+$('lg-go').onclick=()=>auth('token?grant_type=password');
+$('lg-new').onclick=()=>auth('signup','Enviámos um email de confirmação. Abra o link desse email e depois volte aqui e carregue em Entrar.');
 
 /* GPS */
 let me=null,acc=0,watch=null,dot=null,circ=null,follow=true;
-$('gps').onclick=()=>{
-  if(watch!==null){follow=true;if(me)map.setView(me,Math.max(map.getZoom(),17));return;}
-  if(!navigator.geolocation){alertBox('Este aparelho não tem GPS disponível no browser.');return;}
+function startGps(){
+  if(watch!==null)return;
+  if(!navigator.geolocation)return;
   $('gps').classList.add('on');
   watch=navigator.geolocation.watchPosition(p=>{
     me=[p.coords.latitude,p.coords.longitude];acc=p.coords.accuracy;
-    if(!dot){dot=L.circleMarker(me,{radius:8,color:'#fff',weight:3,fillColor:'#2a7fff',fillOpacity:1}).addTo(map);circ=L.circle(me,{radius:acc,color:'#2a7fff',weight:1,fillOpacity:.12}).addTo(map);}
+    if(!dot){dot=L.circleMarker(me,{radius:8,color:'#fff',weight:3,fillColor:'#2a7fff',fillOpacity:1,interactive:false}).addTo(map);circ=L.circle(me,{radius:acc,color:'#2a7fff',weight:1,fillOpacity:.12,interactive:false}).addTo(map)}
     dot.setLatLng(me);circ.setLatLng(me).setRadius(acc);
     if(follow)map.setView(me,Math.max(map.getZoom(),17));
-    info(layer.getLayers().length);
-  },e=>{alertBox('Não foi possível obter a posição: '+e.message);$('gps').classList.remove('on');watch=null},{enableHighAccuracy:true,maximumAge:5000});
-};
+    info();
+  },e=>{$('gps').classList.remove('on');watch=null},{enableHighAccuracy:true,maximumAge:5000});
+}
+$('gps').onclick=()=>{follow=true;if(watch===null)startGps();else if(me)map.setView(me,Math.max(map.getZoom(),17))};
 map.on('dragstart',()=>{follow=false});
 
-/* offline */
-function net(){const on=navigator.onLine;$('net').textContent=on?'online':'offline';$('net').classList.toggle('off',!on)}
+/* rede */
+function net(){const on=navigator.onLine;$('net').textContent=on?'online':'offline';$('net').classList.toggle('off',!on);if(on)sync()}
 addEventListener('online',net);addEventListener('offline',net);net();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 
-function alertBox(t){$('sh-txt').textContent=t;$('go').hidden=true;$('pg').hidden=true;$('pg-txt').textContent='';$('sheet').style.display='flex'}
-$('close').onclick=()=>{$('sheet').style.display='none'};
+/* mapa offline */
+$('dl-close').onclick=()=>{$('s-dl').style.display='none'};
 $('dl').onclick=async()=>{
   $('go').hidden=false;$('pg').hidden=true;
   $('sh-txt').textContent='Guarda as imagens de satélite da Mata e de Perditos neste aparelho, para usar no campo sem rede. Faça-o com Wi-Fi.';
-  let t='';
-  try{const c=await caches.open('tiles');const k=await c.keys();if(k.length)t=`Já tem ${k.length.toLocaleString('pt-PT')} imagens guardadas. Pode guardar de novo para atualizar.`}catch(e){}
-  $('pg-txt').textContent=t;$('sheet').style.display='flex';
+  let t='';try{const c=await caches.open('tiles');const k=await c.keys();if(k.length)t=`Já tem ${k.length.toLocaleString('pt-PT')} imagens guardadas. Pode guardar de novo para completar.`}catch(e){}
+  $('pg-txt').textContent=t;$('s-dl').style.display='flex';
 };
 function tileXY(lo,la,z){const n=2**z,r=la*Math.PI/180;return[Math.floor((lo+180)/360*n),Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)]}
 function tileList(){
-  const set=new Set();
+  const set=new Set(),all=Object.values(trees||{});
   for(const h of ['Mata','Perditos']){
-    const P=rows.filter(r=>r[2]===h);
+    const P=all.filter(t=>t.herdade===h);if(!P.length)continue;
     let a=180,b=90,c=-180,d=-90;
-    for(const r of P){a=Math.min(a,r[0]);b=Math.min(b,r[1]);c=Math.max(c,r[0]);d=Math.max(d,r[1])}
+    for(const t of P){a=Math.min(a,t.lon);b=Math.min(b,t.lat);c=Math.max(c,t.lon);d=Math.max(d,t.lat)}
     a-=.004;c+=.004;b-=.003;d+=.003;
     for(let z=11;z<=17;z++){const[x0,y0]=tileXY(a,d,z),[x1,y1]=tileXY(c,b,z);for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)set.add(z+'/'+y+'/'+x)}
-    for(const r of P){const[x,y]=tileXY(r[0],r[1],18);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)set.add('18/'+(y+j)+'/'+(x+i))}
+    for(const t of P){const[x,y]=tileXY(t.lon,t.lat,18);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)set.add('18/'+(y+j)+'/'+(x+i))}
   }
   return[...set].map(s=>TILE.replace('{z}/{y}/{x}',s));
 }
@@ -154,9 +290,11 @@ $('go').onclick=async()=>{
   $('sh-txt').textContent='A guardar imagens… mantenha a app aberta.';
   async function worker(){while(i<urls.length){const u=urls[i++];try{if(!(await c.match(u))){const r=await fetch(u,{mode:'cors'});if(r.ok)await c.put(u,r);else fail++}}catch(e){fail++}done++;$('pg').value=done;$('pg-txt').textContent=`${done.toLocaleString('pt-PT')} de ${urls.length.toLocaleString('pt-PT')}`+(fail?` · ${fail} falharam`:'')}}
   await Promise.all(Array.from({length:6},worker));
-  $('sh-txt').textContent=fail?`Concluído com ${fail} falhas. Pode carregar outra vez em "Guardar agora" para tentar de novo.`:'Pronto. O mapa das duas herdades já funciona sem rede.';
+  $('sh-txt').textContent=fail?`Concluído com ${fail} falhas. Carregue outra vez em "Guardar agora" para tentar de novo.`:'Pronto. O mapa das duas herdades já funciona sem rede.';
   $('go').hidden=false;$('go').textContent='Guardar de novo';
 };
+
+boot();
 }
 </script>
 </body>

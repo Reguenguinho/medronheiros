@@ -1,4 +1,4 @@
-const APP='app-v1';
+const APP='app-v2';
 const FILES=['./','index.html','medronheiros.json','manifest.json','leaflet.js','leaflet.css','icon-192.png','icon-512.png'];
 
 self.addEventListener('install',e=>{
@@ -14,7 +14,7 @@ self.addEventListener('fetch',e=>{
     e.respondWith(caches.open('tiles').then(c=>c.match(u).then(hit=>hit||fetch(e.request).then(r=>{if(r.ok)c.put(u,r.clone());return r}))));
     return;
   }
-  if(e.request.method!=='GET')return;
-  // app: rede primeiro (para receber atualizações), cache se não houver rede
+  // só os ficheiros da própria app; a base de dados (supabase) passa direto
+  if(e.request.method!=='GET'||new URL(u).origin!==self.location.origin)return;
   e.respondWith(fetch(e.request).then(r=>{const cp=r.clone();caches.open(APP).then(c=>c.put(e.request,cp));return r}).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(r=>r||caches.match('index.html'))));
 });
