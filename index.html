@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Medronheiros</title>
+<meta name="theme-color" content="#1f3d2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Medronheiros">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="leaflet.css">
+<style>
+:root{--g:#1f3d2b;--r:#e0402a;--y:#f2b705;--ink:#14231a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font:15px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;color:var(--ink)}
+#map{position:fixed;inset:0;background:#20301f}
+.bar{position:fixed;left:0;right:0;top:0;z-index:1000;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:var(--g);color:#fff;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar h1{font-size:17px;margin:0 auto 0 0}@media(max-width:420px){.bar h1{display:none}.bar select{flex:1}}
+.bar select{font-size:16px;padding:6px 8px;border-radius:8px;border:0;background:#fff;color:var(--ink)}
+#net{position:fixed;z-index:1000;right:12px;bottom:calc(env(safe-area-inset-bottom) + 210px);color:#fff;font-size:12px;padding:3px 8px;border-radius:99px;background:#2f6b45}
+#net.off{background:#8a2a1c}
+.fab{position:fixed;right:12px;z-index:1000;width:52px;height:52px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 8px #0006;font-size:22px;display:grid;place-items:center}
+#gps{bottom:calc(env(safe-area-inset-bottom) + 90px)}
+#gps.on{background:#2a7fff;color:#fff}
+#dl{bottom:calc(env(safe-area-inset-bottom) + 150px)}
+.info{position:fixed;left:10px;right:76px;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:1000;background:#fffffff0;border-radius:12px;padding:8px 12px;box-shadow:0 2px 8px #0005;font-size:14px}
+.info b{color:var(--g)}
+#sheet{position:fixed;inset:0;z-index:2000;background:#0008;display:none;align-items:flex-end;justify-content:center}
+#sheet .box{background:#fff;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px)}
+#sheet h2{margin:0 0 6px;font-size:18px}
+#sheet button{font-size:16px;padding:12px 14px;border-radius:10px;border:0;margin:6px 6px 0 0}
+.pri{background:var(--g);color:#fff}.sec{background:#e8ece9}
+.leaflet-top{top:calc(env(safe-area-inset-top) + 62px)}
+progress{width:100%;height:14px}
+.leaflet-popup-content{font-size:14px;margin:10px 12px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="bar">
+  <h1>Medronheiros</h1>
+  <select id="fh" aria-label="Herdade"><option value="">Todas</option><option>Mata</option><option>Perditos</option></select>
+  <select id="fa" aria-label="Ano"><option value="">Todos os anos</option></select>
+</div>
+<span id="net">online</span>
+<button class="fab" id="dl" title="Guardar mapa offline" aria-label="Guardar mapa offline">⤓</button>
+<button class="fab" id="gps" title="A minha posição" aria-label="A minha posição">◎</button>
+<div class="info" id="info">A carregar…</div>
+
+<div id="sheet"><div class="box">
+  <h2>Mapa offline</h2>
+  <p id="sh-txt">Guarda as imagens de satélite da Mata e de Perditos neste aparelho, para usar no campo sem rede. Faça-o com Wi-Fi.</p>
+  <progress id="pg" value="0" max="1" hidden></progress>
+  <p id="pg-txt"></p>
+  <button class="pri" id="go">Guardar agora</button>
+  <button class="sec" id="close">Fechar</button>
+</div></div>
+
+<script src="leaflet.js"></script>
+<script>
+{
+const TILE='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+const map=L.map('map',{preferCanvas:true,zoomControl:false,maxZoom:20}).setView([38.3,-7.7],9);
+L.control.zoom({position:'topleft'}).addTo(map);
+const tl=L.tileLayer(TILE,{maxZoom:20,maxNativeZoom:18,attribution:'Imagens © Esri, Maxar'}).addTo(map);
+map.attributionControl.setPrefix(false);
+
+let rows=[],layer=L.layerGroup().addTo(map);
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=d=>d?d.split('-').reverse().join('/'):'sem data';
+
+function draw(fit){
+  const h=$('fh').value,a=$('fa').value;
+  layer.clearLayers();
+  const sel=rows.filter(r=>(!h||r[2]===h)&&(!a||r[5].slice(0,4)===a));
+  for(const r of sel){
+    const c=r[5]?'#f2b705':'#ffffff';
+    L.circleMarker([r[1],r[0]],{radius:5,color:'#7a1d10',weight:1.5,fillColor:r[2]==='Mata'?'#e0402a':'#ff7a3d',fillOpacity:.95})
+     .bindPopup(`<b>Medronheiro ${esc(r[3])} #${esc(r[4])}</b><br>Marcado: ${esc(fmt(r[5]))}`+(r[6]?`<br>Campo: ${esc(r[6])}`:'')+(r[7]?`<br>Obs.: ${esc(r[7])}`:'')+`<br><span id="d${r[3]}${r[4]}"></span>`)
+     .on('popupopen',()=>{if(me){const s=document.getElementById('d'+r[3]+r[4]);if(s)s.textContent='A '+dist(me,[r[1],r[0]])+' de si';}})
+     .addTo(layer);
+  }
+  info(sel.length);
+  if(fit&&sel.length)map.fitBounds(L.latLngBounds(sel.map(r=>[r[1],r[0]])),{padding:[30,30]});
+}
+function info(n){
+  const h=$('fh').value||'Mata e Perditos';
+  $('info').innerHTML=`<b>${n.toLocaleString('pt-PT')}</b> medronheiros · ${esc(h)}`+(me?` · GPS ±${Math.round(acc)} m`:'');
+}
+function dist(a,b){const m=map.distance(a,b);return m<1000?Math.round(m)+' m':(m/1000).toFixed(2)+' km'}
+
+fetch('medronheiros.json').then(r=>r.json()).then(d=>{
+  rows=d;
+  const yrs=[...new Set(d.map(r=>r[5].slice(0,4)).filter(Boolean))].sort();
+  $('fa').insertAdjacentHTML('beforeend',yrs.map(y=>`<option>${y}</option>`).join(''));
+  try{$('fh').value=localStorage.getItem('fh')||''}catch(e){}
+  draw(true);
+});
+$('fh').onchange=()=>{try{localStorage.setItem('fh',$('fh').value)}catch(e){};draw(true)};
+$('fa').onchange=()=>draw(false);
+
+/* GPS */
+let me=null,acc=0,watch=null,dot=null,circ=null,follow=true;
+$('gps').onclick=()=>{
+  if(watch!==null){follow=true;if(me)map.setView(me,Math.max(map.getZoom(),17));return;}
+  if(!navigator.geolocation){alertBox('Este aparelho não tem GPS disponível no browser.');return;}
+  $('gps').classList.add('on');
+  watch=navigator.geolocation.watchPosition(p=>{
+    me=[p.coords.latitude,p.coords.longitude];acc=p.coords.accuracy;
+    if(!dot){dot=L.circleMarker(me,{radius:8,color:'#fff',weight:3,fillColor:'#2a7fff',fillOpacity:1}).addTo(map);circ=L.circle(me,{radius:acc,color:'#2a7fff',weight:1,fillOpacity:.12}).addTo(map);}
+    dot.setLatLng(me);circ.setLatLng(me).setRadius(acc);
+    if(follow)map.setView(me,Math.max(map.getZoom(),17));
+    info(layer.getLayers().length);
+  },e=>{alertBox('Não foi possível obter a posição: '+e.message);$('gps').classList.remove('on');watch=null},{enableHighAccuracy:true,maximumAge:5000});
+};
+map.on('dragstart',()=>{follow=false});
+
+/* offline */
+function net(){const on=navigator.onLine;$('net').textContent=on?'online':'offline';$('net').classList.toggle('off',!on)}
+addEventListener('online',net);addEventListener('offline',net);net();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+
+function alertBox(t){$('sh-txt').textContent=t;$('go').hidden=true;$('pg').hidden=true;$('pg-txt').textContent='';$('sheet').style.display='flex'}
+$('close').onclick=()=>{$('sheet').style.display='none'};
+$('dl').onclick=async()=>{
+  $('go').hidden=false;$('pg').hidden=true;
+  $('sh-txt').textContent='Guarda as imagens de satélite da Mata e de Perditos neste aparelho, para usar no campo sem rede. Faça-o com Wi-Fi.';
+  let t='';
+  try{const c=await caches.open('tiles');const k=await c.keys();if(k.length)t=`Já tem ${k.length.toLocaleString('pt-PT')} imagens guardadas. Pode guardar de novo para atualizar.`}catch(e){}
+  $('pg-txt').textContent=t;$('sheet').style.display='flex';
+};
+function tileXY(lo,la,z){const n=2**z,r=la*Math.PI/180;return[Math.floor((lo+180)/360*n),Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)]}
+function tileList(){
+  const set=new Set();
+  for(const h of ['Mata','Perditos']){
+    const P=rows.filter(r=>r[2]===h);
+    let a=180,b=90,c=-180,d=-90;
+    for(const r of P){a=Math.min(a,r[0]);b=Math.min(b,r[1]);c=Math.max(c,r[0]);d=Math.max(d,r[1])}
+    a-=.004;c+=.004;b-=.003;d+=.003;
+    for(let z=11;z<=17;z++){const[x0,y0]=tileXY(a,d,z),[x1,y1]=tileXY(c,b,z);for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)set.add(z+'/'+y+'/'+x)}
+    for(const r of P){const[x,y]=tileXY(r[0],r[1],18);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)set.add('18/'+(y+j)+'/'+(x+i))}
+  }
+  return[...set].map(s=>TILE.replace('{z}/{y}/{x}',s));
+}
+$('go').onclick=async()=>{
+  $('go').hidden=true;
+  try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
+  const urls=tileList(),c=await caches.open('tiles');
+  $('pg').hidden=false;$('pg').max=urls.length;let done=0,fail=0,i=0;
+  $('sh-txt').textContent='A guardar imagens… mantenha a app aberta.';
+  async function worker(){while(i<urls.length){const u=urls[i++];try{if(!(await c.match(u))){const r=await fetch(u,{mode:'cors'});if(r.ok)await c.put(u,r);else fail++}}catch(e){fail++}done++;$('pg').value=done;$('pg-txt').textContent=`${done.toLocaleString('pt-PT')} de ${urls.length.toLocaleString('pt-PT')}`+(fail?` · ${fail} falharam`:'')}}
+  await Promise.all(Array.from({length:6},worker));
+  $('sh-txt').textContent=fail?`Concluído com ${fail} falhas. Pode carregar outra vez em "Guardar agora" para tentar de novo.`:'Pronto. O mapa das duas herdades já funciona sem rede.';
+  $('go').hidden=false;$('go').textContent='Guardar de novo';
+};
+}
+</script>
+</body>
+</html>
