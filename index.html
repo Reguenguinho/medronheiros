@@ -329,6 +329,11 @@ function tileList(){
     for(let z=11;z<=17;z++){const[x0,y0]=tileXY(a,d,z),[x1,y1]=tileXY(c,b,z);for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)set.add(z+'/'+y+'/'+x)}
     for(const t of P){const[x,y]=tileXY(t.lon,t.lat,18);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)set.add('18/'+(y+j)+'/'+(x+i))}
   }
+  for(const f of (limites?limites.features:[])){
+    let a=180,b=90,c=-180,d=-90;
+    for(const[x,y] of f.geometry.coordinates.flat()){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}
+    for(let z=11;z<=17;z++){const[x0,y0]=tileXY(a,d,z),[x1,y1]=tileXY(c,b,z);for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)set.add(z+'/'+y+'/'+x)}
+  }
   return[...set].map(s=>TILE.replace('{z}/{y}/{x}',s));
 }
 $('go').onclick=async()=>{
