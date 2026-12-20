@@ -40,6 +40,11 @@ button.b{font-size:16px;padding:11px 14px;border-radius:10px;border:0;margin:6px
 input.t,textarea.t{width:100%;font-size:16px;padding:10px;border:1px solid #c9d2cc;border-radius:10px;margin:4px 0 8px;font-family:inherit}
 textarea.t{min-height:70px}
 progress{width:100%;height:14px}
+#tog{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 62px);z-index:1000;font-size:14px;padding:9px 12px;border-radius:99px;border:0;background:#fff;color:var(--ink);box-shadow:0 2px 8px #0005}
+#tog.off{background:var(--g);color:#fff}
+.sw{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+.sw button{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #c9d2cc}
+.sw button.on{box-shadow:0 0 0 3px var(--ink)}
 .notes{list-style:none;padding:0;margin:8px 0}
 .notes li{border-top:1px solid #e4e9e6;padding:6px 0;font-size:14px}
 .notes small{color:#5c6b62}
@@ -49,7 +54,7 @@ progress{width:100%;height:14px}
 <body>
 <div id="map"></div>
 <div class="bar">
-  <select id="fh" aria-label="Herdade"><option value="">Todas</option><option>Mata</option><option>Perditos</option></select>
+  <select id="fh" aria-label="Herdade"><option value="">Todas</option><option>Mata</option><option>Perditos</option><option>Ravasqueira</option></select>
   <select id="fa" aria-label="Ano"><option value="">Todos os anos</option></select>
   <select id="fe" aria-label="Estado"><option value="">Ativas</option><option value="n">Com notas</option><option value="x">Apagadas</option></select>
   <button id="who">Entrar</button>
@@ -60,6 +65,18 @@ progress{width:100%;height:14px}
 <button class="fab" id="add" title="Acrescentar árvore" aria-label="Acrescentar árvore">+</button>
 <button class="fab" id="gps" title="A minha posição" aria-label="A minha posição">◎</button>
 <div class="info" id="info">A carregar…</div>
+<button id="tog">Esconder medronheiros</button>
+
+<div class="sheet" id="s-new"><div class="box">
+  <h2>O que quer marcar?</h2>
+  <button class="b pri" id="nw-med">Medronheiro</button>
+  <hr style="border:0;border-top:1px solid #e4e9e6;margin:14px 0">
+  <h2>Outro ponto</h2>
+  <div class="sw" id="nw-cor"></div>
+  <label>Nome<input class="t" id="nw-nome" placeholder="Ex.: furo, portão, árvore doente, armadilha…"></label>
+  <button class="b pri" id="nw-pt">Marcar ponto</button>
+  <button class="b sec" id="nw-close">Cancelar</button>
+</div></div>
 
 <div class="sheet" id="s-tree"><div class="box" id="tree-box"></div></div>
 
@@ -126,14 +143,19 @@ fetch('limites.json').then(r=>r.json()).then(g=>{limites=g;
 }).catch(()=>{});
 const noteCount=id=>notes.filter(n=>n.arvore_id===id&&!n.apagado).length;
 
+let hideMed=ld('esconder',false);
+const isMed=t=>(t.tipo||'medronheiro')==='medronheiro';
 function filtered(){
   const h=$('fh').value,a=$('fa').value,e=$('fe').value;
   return Object.values(trees||{}).filter(t=>(!h||t.herdade===h)&&(!a||String(t.data||'').slice(0,4)===a)&&(e==='x'?t.apagado:!t.apagado)&&(e!=='n'||noteCount(t.id)));
 }
 function draw(fit){
   layer.clearLayers();
-  const sel=filtered();
-  for(const t of sel){
+  const all=filtered(),sel=all.filter(t=>!(hideMed&&isMed(t)));
+  for(const t of sel.filter(t=>!isMed(t))){
+    L.circleMarker([t.lat,t.lon],{radius:9,color:'#fff',weight:3,fillColor:t.apagado?'#888':(t.cor||'#2a7fff'),fillOpacity:1}).on('click',()=>openTree(t.id)).addTo(layer);
+  }
+  for(const t of sel.filter(isMed)){
     const n=noteCount(t.id);
     L.circleMarker([t.lat,t.lon],{radius:n?6:5,color:n?'#f2b705':'#7a1d10',weight:n?3:1.5,fillColor:t.apagado?'#888':(t.herdade==='Mata'?'#e0402a':'#ff7a3d'),fillOpacity:.95})
       .on('click',()=>openTree(t.id)).addTo(layer);
@@ -148,8 +170,8 @@ function years(){
   $('fa').value=cur;
 }
 function info(){
-  const n=filtered().length,h=$('fh').value||'Mata e Perditos';
-  $('info').innerHTML=`<b>${n.toLocaleString('pt-PT')}</b> medronheiros · ${esc(h)}`+(queue.length?` · <b style="color:#8a2a1c">${queue.length} por enviar</b>`:'')+(me?` · GPS ±${Math.round(acc)} m`:'');
+  const f=filtered(),n=f.filter(isMed).length,p=f.length-n,h=$('fh').value||'Todas as herdades';
+  $('info').innerHTML=`<b>${n.toLocaleString('pt-PT')}</b> medronheiros${hideMed?' (escondidos)':''}${p?` · <b>${p}</b> ${p===1?'ponto':'pontos'}`:''} · ${esc(h)}`+(queue.length?` · <b style="color:#8a2a1c">${queue.length} por enviar</b>`:'')+(me?` · GPS ±${Math.round(acc)} m`:'');
 }
 const dist=(a,b)=>{const m=map.distance(a,b);return m<1000?Math.round(m)+' m':(m/1000).toFixed(2)+' km'};
 
@@ -159,12 +181,12 @@ function openTree(id){
   openId=id;const t=trees[id];if(!t)return;
   const ns=notes.filter(n=>n.arvore_id===id&&!n.apagado).sort((a,b)=>b.criado.localeCompare(a.criado));
   const can=!!sess;
-  $('tree-box').innerHTML=`<h2>Medronheiro · ${esc(t.herdade)}${t.objectid?' #'+esc(t.objectid):''}</h2>
+  $('tree-box').innerHTML=`<h2>${isMed(t)?'Medronheiro':esc(t.nome||'Ponto')} · ${esc(t.herdade)}${t.objectid?' #'+esc(t.objectid):''}</h2>
   <div class="muted">Marcado: ${esc(fmt(t.data))}${t.campo?' · '+esc(t.campo):''}${t.obs?' · '+esc(t.obs):''}${me?' · a '+dist(me,[t.lat,t.lon])+' de si':''}${t.apagado?' · <b>APAGADA</b>':''}</div>
   <ul class="notes">${ns.map(n=>`<li>${esc(n.texto)}<br><small>${esc(fmt(n.criado))} ${esc(String(n.criado).slice(11,16))}</small></li>`).join('')||'<li class="muted">Sem notas.</li>'}</ul>
   ${can?`<textarea class="t" id="nt" placeholder="Nova nota (ex.: seca, regada, com fruto…)"></textarea>
   <button class="b pri" id="nt-go">Guardar nota</button>
-  ${t.apagado?'<button class="b sec" id="undel">Recuperar árvore</button>':'<button class="b dan" id="del">Apagar árvore</button>'}`:'<p class="muted">Entre para escrever notas ou apagar.</p>'}
+  ${t.apagado?`<button class="b sec" id="undel">Recuperar ${isMed(t)?'árvore':'ponto'}</button>`:`<button class="b dan" id="del">Apagar ${isMed(t)?'árvore':'ponto'}</button>`}`:'<p class="muted">Entre para escrever notas ou apagar.</p>'}
   <button class="b sec" id="t-close">Fechar</button>`;
   $('s-tree').style.display='flex';
   $('t-close').onclick=()=>{$('s-tree').style.display='none';openId=null};
@@ -173,21 +195,40 @@ function openTree(id){
     const n={id:uuid(),arvore_id:id,texto:v,apagado:false,criado:new Date().toISOString()};
     notes.push(n);enqueue('notas',n);draw(false);openTree(id)};
   const del=$('del');
-  if(del)del.onclick=()=>{if(del.dataset.ok){setTree(id,{apagado:true});$('s-tree').style.display='none'}else{del.dataset.ok=1;del.textContent='Carregue outra vez para apagar'}};
+  if(del)del.onclick=()=>{if(del.dataset.ok){setTree(id,{apagado:true});$('s-tree').style.display='none'}else{del.dataset.ok=1;del.textContent='Carregue outra vez para confirmar'}};
   const un=$('undel');if(un)un.onclick=()=>{setTree(id,{apagado:false});openTree(id)};
 }
 function setTree(id,ch){Object.assign(trees[id],ch,{atualizado:new Date().toISOString()});enqueue('arvores',trees[id]);draw(false)}
 
 /* acrescentar */
-let adding=false;
-$('add').onclick=()=>{if(!sess){openLogin('Entre primeiro para acrescentar árvores.');return}adding=true;$('mode').style.display='flex'};
+let adding=false,pending={tipo:'medronheiro'};
+const CORES=['#2a7fff','#f2b705','#9b30ff','#00b3a4','#ff4fa3','#ffffff','#111111'];
+let cor=ld('cor',CORES[0]);
+function swatches(){$('nw-cor').innerHTML=CORES.map(c=>`<button data-c="${c}" style="background:${c}" class="${c===cor?'on':''}" aria-label="cor ${c}"></button>`).join('')}
+$('nw-cor').onclick=e=>{const c=e.target.dataset.c;if(c){cor=c;sv('cor',c);swatches()}};
+$('add').onclick=()=>{if(!sess){openLogin('Entre primeiro para acrescentar pontos.');return}swatches();$('s-new').style.display='flex'};
+$('nw-close').onclick=()=>{$('s-new').style.display='none'};
+function startAdd(p,label){pending=p;$('s-new').style.display='none';adding=true;$('mode').querySelector('span').textContent=label;$('mode').style.display='flex'}
+$('nw-med').onclick=()=>startAdd({tipo:'medronheiro'},'Toque no mapa onde está o medronheiro');
+$('nw-pt').onclick=()=>startAdd({tipo:'ponto',cor,nome:$('nw-nome').value.trim()||null},'Toque no mapa onde fica o ponto');
+$('tog').onclick=()=>{hideMed=!hideMed;sv('esconder',hideMed);togLabel();draw(false)};
+function togLabel(){$('tog').textContent=hideMed?'Mostrar medronheiros':'Esconder medronheiros';$('tog').classList.toggle('off',hideMed)}
+togLabel();
 $('cancel').onclick=()=>{adding=false;$('mode').style.display='none'};
 $('here').onclick=()=>{if(!me){startGps();$('mode').querySelector('span').textContent='À espera do GPS… tente outra vez dentro de segundos';return}newTree(me[0],me[1])};
 map.on('click',e=>{if(adding)newTree(e.latlng.lat,e.latlng.lng)});
 function newTree(lat,lon){
-  adding=false;$('mode').style.display='none';$('mode').querySelector('span').textContent='Toque no mapa onde está a árvore';
-  const t={id:uuid(),lon:+lon.toFixed(7),lat:+lat.toFixed(7),herdade:lat>38.3?'Mata':'Perditos',camada:'App',objectid:null,data:today(),campo:null,obs:null,apagado:false,criado:new Date().toISOString(),atualizado:new Date().toISOString()};
+  adding=false;$('mode').style.display='none';
+  const t={id:uuid(),lon:+lon.toFixed(7),lat:+lat.toFixed(7),herdade:whichHerdade(lon,lat),camada:'App',objectid:null,data:today(),campo:null,obs:null,apagado:false,criado:new Date().toISOString(),atualizado:new Date().toISOString(),tipo:pending.tipo,cor:pending.cor||null,nome:pending.nome||null};
+  $('nw-nome').value='';
   trees[t.id]=t;enqueue('arvores',t);years();draw(false);openTree(t.id);
+}
+
+function inRing(x,y,r){let ins=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))ins=!ins}return ins}
+function whichHerdade(x,y){
+  for(const f of (limites?limites.features:[])){if(f.geometry.coordinates.some(r=>inRing(x,y,r))){const n=f.properties.nome;return n.includes('Mata')?'Mata':n.includes('Perditos')?'Perditos':n.includes('Ravasqueira')?'Ravasqueira':n}}
+  let best='Mata',bd=1e9;for(const f of (limites?limites.features:[])){for(const[px,py] of f.geometry.coordinates[0]){const d=(px-x)**2+(py-y)**2;if(d<bd){bd=d;const n=f.properties.nome;best=n.includes('Mata')?'Mata':n.includes('Perditos')?'Perditos':'Ravasqueira'}}}
+  return limites?best:(y>38.3?'Mata':'Perditos');
 }
 
 /* fila e sincronização */
