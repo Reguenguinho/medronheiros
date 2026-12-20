@@ -1,5 +1,5 @@
-const APP='app-v3';
-const FILES=['./','index.html','medronheiros.json','manifest.json','leaflet.js','leaflet.css','icon-192.png','icon-512.png'];
+const APP='app-v4';
+const FILES=['./','index.html','medronheiros.json','manifest.json','leaflet.js','leaflet.css','icon-192.png','icon-512.png','limites.json'];
 
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(APP).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));
